@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 13: Mycobacterium - Study Dashboard</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Inter', Helvetica, Arial, sans-serif;
+        }
+        
+        /* Custom Scrollbar */
+        .table-container::-webkit-scrollbar {
+            height: 10px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* Sticky Header */
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        
+        /* Glassmorphism Card */
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1), 0 10px 40px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Category Header Styling */
+        .category-row {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+        }
+        
+        /* Badge Styles */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.025em;
+        }
+        
+        .badge-aerobe {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+        
+        .badge-anaerobe {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+        
+        .badge-motile {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+        
+        .badge-nonmotile {
+            background: #f3f4f6;
+            color: #4b5563;
+            border: 1px solid #d1d5db;
+        }
+        
+        .badge-positive {
+            background: #6d28d9;
+            color: white;
+            border: none;
+        }
+        
+        .badge-negative {
+            background: #fb7185;
+            color: white;
+            border: none;
+        }
+        
+        /* Icon Button Styles */
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 4px;
+        }
+        
+        /* Stain Indicators */
+        .stain-positive {
+            background: #6d28d9;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 4px rgba(109, 40, 217, 0.3);
+        }
+        
+        .stain-negative {
+            background: #fb7185;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 4px rgba(251, 113, 133, 0.3);
+        }
+        
+        /* Morphology Icons */
+        .morphology-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        
+        .morphology-cocci {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        
+        .morphology-bacilli {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+        
+        .morphology-spirochetes {
+            background: #fce7f3;
+            color: #db2777;
+        }
+        
+        /* Feature Indicators */
+        .feature-yes {
+            background: #22c55e;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        
+        .feature-no {
+            background: #9ca3af;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        
+        /* List Styling */
+        ul.styled-list {
+            margin: 0;
+            padding-left: 18px;
+            list-style-type: disc;
+        }
+        
+        ul.styled-list li {
+            margin-bottom: 4px;
+            line-height: 1.5;
+        }
+        
+        ul.styled-list ul {
+            margin: 4px 0;
+            padding-left: 16px;
+            list-style-type: circle;
+        }
+        
+        /* Highlight Text */
+        .highlight-text {
+            color: #dc2626;
+            font-weight: 600;
+        }
+        
+        /* Zebra Striping - Light */
+        tbody tr:nth-child(even):not(.category-row):not(:has(+ .category-row)) {
+            background: #fafafa;
+        }
+        
+        /* Hover Effect */
+        tbody tr:not(.category-row):hover {
+            background: linear-gradient(90deg, #eff6ff 0%, #f0fdfa 50%, #eff6ff 100%) !important;
+            transform: scale(1.002);
+            transition: all 0.2s ease;
+        }
+        
+        /* Category Row Hover */
+        .category-row:hover {
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%) !important;
+        }
+        
+        /* Responsive Table Wrapper */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        /* Cell Padding */
+        td, th {
+            padding: 12px 16px;
+        }
+        
+        /* Header Gradient */
+        thead th {
+            background: linear-gradient(180deg, #475569 0%, #334155 100%);
+            color: white;
+            font-weight: 600;
+            text-align: left;
+            border-bottom: 2px solid #1e293b;
+        }
+        
+        /* Feature Column Styling */
+        td:first-child {
+            font-weight: 600;
+            color: #1e293b;
+            background: #f8fafc;
+            border-right: 2px solid #e2e8f0;
+        }
+        
+        /* Subtle border for cells */
+        td, th {
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 min-h-screen p-6">
+    <div class="max-w-[98%] mx-auto">
+        <!-- Header Section -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Chapter 13: Mycobacterium</h1>
+            <h2 class="text-xl text-slate-600 font-medium">Comprehensive Bacterial Comparison</h2>
+            <p class="text-sm text-slate-500 mt-2">Based on lecture slides by Prof. LI Xiaoxia (Tianjin Medical University)</p>
+        </div>
+        
+        <!-- Dashboard Card -->
+        <div class="dashboard-card rounded-3xl p-6">
+            <!-- Table Wrapper with Horizontal Scroll -->
+            <div class="table-wrapper">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr>
+                            <th class="w-[12%] min-w-[180px]">Feature / Category</th>
+                            <th class="w-[30%] min-w-[350px]">
+                                <div>M. tuberculosis <span class="font-normal">(MTB Complex)</span></div>
+                                <div class="text-xs font-normal opacity-80 mt-1">Human & Cattle Hosts</div>
+                            </th>
+                            <th class="w-[29%] min-w-[300px]">
+                                <div>M. leprae</div>
+                                <div class="text-xs font-normal opacity-80 mt-1">Hansen's Disease</div>
+                            </th>
+                            <th class="w-[29%] min-w-[300px]">
+                                <div>NTM & Others</div>
+                                <div class="text-xs font-normal opacity-80 mt-1">Nontuberculous Mycobacteria</div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- CLASSIFICATION SECTION -->
+                        <tr class="category-row">
+                            <td colspan="4" class="font-bold text-slate-700 text-center py-3 text-base border border-slate-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                                    Classification & Definition
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="tag" class="w-4 h-4 text-slate-500"></i>
+                                    Classification
+                                </span>
+                            </td>
+                            <td>
+                                <div class="font-semibold text-slate-800 mb-2">M. tuberculosis Complex</div>
+                                <ul class="styled-list text-sm">
+                                    <li><em class="font-medium">M. tuberculosis</em> <span class="badge badge-nonmotile">Human Only</span></li>
+                                    <li><em class="font-medium">M. bovis</em> <span class="badge badge-motile">Human & Cattle</span></li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><em class="font-medium">M. leprae</em></li>
+                                </ul>
+                            </td>
+                            <td>
+                                <div class="font-semibold text-slate-800 mb-2">Nontuberculous Mycobacteria</div>
+                                <ul class="styled-list text-sm">
+                                    <li><em>M. kansasii</em></li>
+                                    <li><em>M. marinum</em></li>
+                                    <li><em>M. scrofulaceum</em></li>
+                                    <li><em>M. Avium Complex (MAC)</em></li>
+                                    <li><em>M. fortuitum</em></li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="microscope" class="w-4 h-4 text-slate-500"></i>
+                                    General Characteristics
+                                </span>
+                            </td>
+                            <td colspan="3">
+                                <ul class="styled-list text-sm">
+                                    <li><span class="badge badge-aerobe">Aerobe</span> <strong>"Myco"</strong> = "waxy" in Latin</li>
+                                    <li><strong>Cell Wall:</strong> Thick, waxy, high lipid content</li>
+                                    <li><strong>Survival:</strong> Waxy wall enables airborne spread & survival outside body</li>
+                                    <li><strong>Structure:</strong> Peptidoglycan + Arabinogalactan + Mycolic acids + Acyl Lipids + LAM + Porins</li>
+                                    <li>
+                                        <span class="stain-positive">
+                                            <i data-lucide="plus" class="w-3 h-3"></i>
+                                            Acid-Fast Positive
+                                        </span>
+                                        (due to mycolic acid)
+                                    </li>
+                                </ul>
+                            </td>
+                        </tr>
+                        
+                        <!-- MORPHOLOGY & CULTURE SECTION -->
+                        <tr class="category-row">
+                            <td colspan="4" class="font-bold text-slate-700 text-center py-3 text-base border border-slate-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i data-lucide="flask-conical" class="w-4 h-4"></i>
+                                    Morphology, Culture & Biological Properties
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <span class="morphology-icon morphology-bacilli">
+                                        <i data-lucide="circle" class="w-4 h-4"></i>
+                                    </span>
+                                    Shape & Morphology
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="feature-yes">Bacilli</span> Slender, rod-shaped</li>
+                                    <li><span class="feature-no">Nonmotile</span></li>
+                                    <li><span class="badge badge-nonmotile">No Capsule</span></li>
+                                    <li><strong>L-form variation:</strong> Pleomorphic (spherical, filamentous) with Isoniazid treatment</li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="feature-yes">Intracellular Parasite</span></li>
+                                    <li>
+                                        <span class="stain-positive">
+                                            <i data-lucide="plus" class="w-3 h-3"></i>
+                                            Acid-Fast Bacilli
+                                        </span>
+                                        (abundance varies by disease type)
+                                    </li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="feature-yes">Bacilli</span> (General mycobacterial morphology)</li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="calendar-days" class="w-4 h-4 text-slate-500"></i>
+                                    Culture Requirements
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="badge badge-aerobe">Obligate Aerobe</span> <span class="badge badge-positive">Fastidious</span></li>
+                                    <li><strong>Medium:</strong> Lowenstein-Jensen (L-J)
+                                        <ul>
+                                            <li>Contains: yolks, potato flour, glycerol, malachite green</li>
+                                        </ul>
+                                    </li>
+                                    <li><span class="badge badge-negative">Slow Growth</span>
+                                        <ul>
+                                            <li>Generation time: 18-24 hours</li>
+                                            <li>Visible colony: 3-4 weeks</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>Colony:</strong> Rough, dry, buff-colored <span class="badge badge-aerobe">Cauliflower-like</span></li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="feature-no">Does NOT grow</span> on artificial media or cell culture</li>
+                                    <li><strong>Cultivation:</strong> Mouse footpads</li>
+                                    <li><strong>Temp:</strong> 30°C (optimal)</li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><em>(Not specifically detailed)</em></li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="dna" class="w-4 h-4 text-slate-500"></i>
+                                    Genetics
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>Genome:</strong> 4.4 million bp</li>
+                                    <li><strong>Genes:</strong> 3,924 expected</li>
+                                    <li><strong>GC Content:</strong> 65.6%</li>
+                                    <li class="text-xs text-slate-500 mt-1">Reference: Cole ST et al. Nature 1998</li>
+                                </ul>
+                            </td>
+                            <td class="text-center text-slate-500 italic">
+                                <span class="text-sm">Data not provided</span>
+                            </td>
+                            <td class="text-center text-slate-500 italic">
+                                <span class="text-sm">Data not provided</span>
+                            </td>
+                        </tr>
+                        
+                        <!-- RESISTANCE & VIRULENCE SECTION -->
+                        <tr class="category-row">
+                            <td colspan="4" class="font-bold text-slate-700 text-center py-3 text-base border border-slate-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                                    Resistance & Virulence Factors
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="ban" class="w-4 h-4 text-slate-500"></i>
+                                    Resistance / Sensitivity
+                                </span>
+                            </td>
+                            <td>
+                                <div class="mb-2">
+                                    <span class="font-semibold text-red-700">Resistant to:</span>
+                                    <ul class="styled-list text-sm ml-4">
+                                        <li>Dry conditions (survives in dried sputum)</li>
+                                        <li>Acid and alkaline environments</li>
+                                        <li>Dyes (e.g., malachite green)</li>
+                                    </ul>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="font-semibold text-green-700">Sensitive to:</span>
+                                    <ul class="styled-list text-sm ml-4">
+                                        <li>Moist heat</li>
+                                        <li>UV radiation</li>
+                                        <li>Alcohol</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <span class="font-semibold text-amber-700">Drug Resistance:</span>
+                                    <ul class="styled-list text-sm ml-4">
+                                        <li><span class="badge badge-negative">MDR-MTB</span> Multidrug Resistant</li>
+                                        <li><span class="badge badge-negative">XDR-MTB</span> Extensively Drug Resistant (2006)</li>
+                                        <li><strong>Mechanisms:</strong>
+                                            <ul>
+                                                <li>Rifampin: <em>rpoB</em> gene</li>
+                                                <li>Isoniazid: <em>katG, inhA, KasA</em></li>
+                                                <li>Streptomycin: <em>rpsL, rrs</em></li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><em>(Environmental resistance not listed)</em></li>
+                                    <li><span class="feature-yes">Intracellular Parasite</span> emphasized</li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="highlight-text">Note:</span> Difficult to treat</li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="virus" class="w-4 h-4 text-slate-500"></i>
+                                    Virulence Factors
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>Characteristics:</strong> No endotoxin/exotoxin/invasive enzymes</li>
+                                    <li><span class="badge badge-aerobe">Intracellular Pathogen</span></li>
+                                    <li><strong>1. Lipids (High Content):</strong>
+                                        <ul>
+                                            <li><strong>Mycolic acid:</strong> Acid-fastness</li>
+                                            <li><strong>Phospholipids:</strong> Mononuclear cell proliferation</li>
+                                            <li><strong>Cord factor:</strong> Serpentine cords, inhibits leukocytes, chronic granuloma</li>
+                                            <li><strong>Sulfatide, LAM:</strong> Suppress phagosome-lysosome fusion</li>
+                                            <li><strong>Waxes:</strong> Adjuvant, delayed hypersensitivity</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>2. Protein:</strong> Tuberculin (induces hypersensitivity)</li>
+                                    <li><strong>3. Polysaccharides:</strong> Nonspecific inflammation</li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="feature-yes">Intracellular Parasitism</span></li>
+                                    <li><span class="feature-yes">Skin & Nerve Infection</span></li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="feature-no">Much Less Virulent</span> than M. tuberculosis</li>
+                                    <li><span class="badge badge-motile">Opportunistic Pathogen</span></li>
+                                </ul>
+                            </td>
+                        </tr>
+                        
+                        <!-- TRANSMISSION & DISEASE SECTION -->
+                        <tr class="category-row">
+                            <td colspan="4" class="font-bold text-slate-700 text-center py-3 text-base border border-slate-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i data-lucide="activity" class="w-4 h-4"></i>
+                                    Pathogenesis, Transmission & Disease
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="transmission" class="w-4 h-4 text-slate-500"></i>
+                                    Transmission
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="badge badge-aerobe">Primary:</span> Respiratory tract (Droplets)</li>
+                                    <li><span class="badge badge-negative">Other:</span> Alimentary tract, injured skin</li>
+                                    <li><strong>Droplet Data:</strong>
+                                        <ul>
+                                            <li>1 droplet = 3 bacilli</li>
+                                            <li>Talking 5 mins = 3,000 droplets = 9,000 bacilli</li>
+                                            <li>Droplet nuclei must reach alveoli to infect</li>
+                                            <li>Large droplets (5µm) stuck in bronchi = not infectious</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="badge badge-aerobe">Main:</span> Respiratory tract</li>
+                                    <li><span class="badge badge-negative">Other:</span> Contact</li>
+                                    <li><strong>Infectivity:</strong>
+                                        <ul>
+                                            <li>High in Lepromatous type</li>
+                                            <li>Low in Tuberculoid type</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="badge badge-motile">Opportunistic Infection</span></li>
+                                    <li>Immigration from TB-endemic countries (risk factor)</li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="stethoscope" class="w-4 h-4 text-slate-500"></i>
+                                    Disease Name
+                                </span>
+                            </td>
+                            <td>
+                                <div class="text-lg font-bold text-slate-800 mb-1">Tuberculosis (TB)</div>
+                                <ul class="styled-list text-sm">
+                                    <li>Usually affects <span class="badge badge-aerobe">Pulmonary</span> (lungs)</li>
+                                    <li>Can affect any body part <span class="badge badge-negative">Extrapulmonary</span></li>
+                                </ul>
+                            </td>
+                            <td>
+                                <div class="text-lg font-bold text-slate-800">Leprosy</div>
+                                <div class="text-xs text-slate-500">Hansen's Disease</div>
+                            </td>
+                            <td>
+                                <div class="text-lg font-bold text-slate-800">Mycobacterioses</div>
+                                <div class="text-xs text-slate-500">(e.g., in AIDS patients)</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="clipboard-list" class="w-4 h-4 text-slate-500"></i>
+                                    Clinical Manifestations & Types
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>Primary TB:</strong> First infection (young children), mild/asymptomatic</li>
+                                    <li><strong>Post-primary (Secondary):</strong> Reactivation or new inhalation, severe</li>
+                                    <li><strong>Symptoms:</strong> Fever, fatigue, weakness, weight loss, night sweats</li>
+                                    <li><strong>Pulmonary:</strong> Coughing, pleurisy, coughing up blood</li>
+                                    <li><strong>Pathology:</strong>
+                                        <ul>
+                                            <li><strong>Tubercle (Granuloma):</strong> Central TB bacteria + enlarged macrophages + fibroblasts/lymphocytes/neutrophils</li>
+                                            <li><strong>Caseous necrosis:</strong> Dead tissue at center</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li>Infects <span class="badge badge-aerobe">Skin</span> and <span class="badge badge-aerobe">Nerves</span></li>
+                                    <li>Chronic disease with disfigurement</li>
+                                    <li><strong>Two Types:</strong></li>
+                                    <li>
+                                        <div class="mt-1 mb-2 p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                                            <strong>1. Lepromatous:</strong>
+                                            <ul>
+                                                <li>CMI: <span class="feature-no">Deficient</span></li>
+                                                <li>Lepromin test: <span class="feature-no">Negative</span></li>
+                                                <li>Skin: Nodular, abundant bacilli</li>
+                                                <li>Course: Progressive, malignant</li>
+                                                <li>Infectivity: <span class="feature-yes">High</span></li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-2 bg-green-50 border border-green-200 rounded-lg">
+                                            <strong>2. Tuberculoid:</strong>
+                                            <ul>
+                                                <li>CMI: <span class="feature-yes">Normal</span></li>
+                                                <li>Lepromin test: <span class="feature-yes">Positive</span></li>
+                                                <li>Skin: Macular, few bacilli</li>
+                                                <li>Course: Benign, nonprogressive</li>
+                                                <li>Infectivity: <span class="feature-no">Low</span></li>
+                                            </ul>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li>Combined infection with MTB common</li>
+                                    <li><em>MAC (Mycobacterium avium-intracellulare):</em> Major disease in AIDS patients</li>
+                                </ul>
+                            </td>
+                        </tr>
+                        
+                        <!-- IMMUNITY & DIAGNOSIS SECTION -->
+                        <tr class="category-row">
+                            <td colspan="4" class="font-bold text-slate-700 text-center py-3 text-base border border-slate-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+                                    Immunity & Diagnosis
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="brain" class="w-4 h-4 text-slate-500"></i>
+                                    Immunity
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>CMI:</strong> Develops 3-6 weeks post-infection (T cells)</li>
+                                    <li><strong>Humoral:</strong> Antibodies exist but <span class="feature-no">NO defensive role</span></li>
+                                    <li><strong>Infection Immunity:</strong> Immunity depends on organism presence</li>
+                                    <li><strong>Hypersensitivity:</strong> Develops with immunity (tuberculin + wax D)</li>
+                                    <li><span class="badge badge-negative">HIV Connection:</span> "The Deadly Partnership" - 50% of HIV+ die from TB</li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li>Immunity determines leprosy type</li>
+                                    <li><span class="feature-no">Deficient</span> in Lepromatous vs <span class="feature-yes">Normal</span> in Tuberculoid</li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="badge badge-motile">Opportunistic</span> (exploits weak immunity)</li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="test-tube" class="w-4 h-4 text-slate-500"></i>
+                                    Diagnosis Methods
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>1. Specimen:</strong> NaOH decontamination, centrifugation</li>
+                                    <li><strong>2. Smears:</strong> Acid-fast stain (Ziehl-Neelsen)
+                                        <ul>
+                                            <li>Carbolfuchsin (15 min), Acid-alcohol, Methylene-blue</li>
+                                            <li><span class="stain-positive">Red rods on blue background</span></li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>3. Culture:</strong> Gold standard, 3 week incubation</li>
+                                    <li><strong>4. DNA/Serology:</strong> PCR, Enzyme immunoassays</li>
+                                    <li><strong>5. Tuberculin Test (PPD):</strong>
+                                        <ul>
+                                            <li>Intradermal, read in 48-72 hrs</li>
+                                            <li><span class="badge badge-positive">≥ 5mm:</span> Positive (previous infection, BCG, or active)</li>
+                                            <li><span class="badge badge-positive">≥ 15mm:</span> Intensive positive (active disease)</li>
+                                            <li><span class="badge badge-negative">< 5mm:</span> Negative (or false negative)</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>Lepromin Skin Test:</strong> Classifies type
+                                        <ul>
+                                            <li><span class="feature-no">Negative</span> = Lepromatous</li>
+                                            <li><span class="feature-yes">Positive</span> = Tuberculoid</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>Microscopy:</strong> Acid-fast stain of skin lesions
+                                        <ul>
+                                            <li>Abundant bacilli in Lepromatous</li>
+                                            <li>Few bacilli in Tuberculoid</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </td>
+                            <td class="text-center text-slate-500 italic">
+                                <span class="text-sm">Follows general mycobacterial isolation principles</span>
+                            </td>
+                        </tr>
+                        
+                        <!-- PREVENTION & TREATMENT SECTION -->
+                        <tr class="category-row">
+                            <td colspan="4" class="font-bold text-slate-700 text-center py-3 text-base border border-slate-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i data-lucide="syringe" class="w-4 h-4"></i>
+                                    Prevention & Treatment
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="shield" class="w-4 h-4 text-slate-500"></i>
+                                    Prevention
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>BCG Vaccine:</strong>
+                                        <ul>
+                                            <li>Calmette & Guerin (since 1908)</li>
+                                            <li>Live, attenuated <em>M. bovis</em></li>
+                                            <li>Freeze-dried preparation</li>
+                                            <li>Recommended in China immunization programs</li>
+                                        </ul>
+                                    </li>
+                                    <li><span class="badge badge-negative">Institutional Control</span> (isolation)</li>
+                                </ul>
+                            </td>
+                            <td class="text-center text-slate-500 italic">
+                                <span class="text-sm">Not detailed in slides</span>
+                            </td>
+                            <td class="text-center text-slate-500 italic">
+                                <span class="text-sm">Not detailed in slides</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="pill" class="w-4 h-4 text-slate-500"></i>
+                                    Treatment
+                                </span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><strong>Duration:</strong> Usually 6-9 months</li>
+                                    <li><strong>Principle:</strong> Multiple drugs (prevent resistance)</li>
+                                    <li><strong>Drugs:</strong>
+                                        <ul>
+                                            <li>Rifampin, Isoniazid, Streptomycin</li>
+                                            <li>Pyrazinamide, PAS</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>Waksman (1944):</strong> Discovered Streptomycin</li>
+                                    <li><span class="highlight-text">Challenge:</span> Incomplete treatment → MDR-TB & XDR-TB</li>
+                                </ul>
+                            </td>
+                            <td class="text-center text-slate-500 italic">
+                                <span class="text-sm">Specific drugs not listed</span>
+                            </td>
+                            <td>
+                                <ul class="styled-list text-sm">
+                                    <li><span class="highlight-text">Difficult to treat</span></li>
+                                </ul>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Case Study Section -->
+        <div class="dashboard-card rounded-3xl p-6 mt-6">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i data-lucide="file-text" class="w-5 h-5 text-blue-600"></i>
+                Relevant Case Study (from slides)
+            </h3>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <span class="font-semibold text-slate-700">Patient:</span>
+                        <span class="text-slate-600"> 32-year-old male, IV drug use history</span>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <span class="font-semibold text-slate-700">Symptoms:</span>
+                    <span class="text-slate-600"> Dry persistent cough, fever, malaise, anorexia. Lost 15 lbs in 4 weeks. Chills and night sweats.</span>
+                </div>
+                <div class="mb-3">
+                    <span class="font-semibold text-slate-700">Lab Results:</span>
+                </div>
+                <ul class="styled-list text-sm ml-4">
+                    <li>Initial Sputum (AFB): <span class="feature-no">Negative</span></li>
+                    <li>Concentrated Specimen: <span class="feature-yes">Positive</span> for Acid-fast bacilli</li>
+                    <li>HIV Serology: <span class="feature-yes">Positive</span></li>
+                    <li>Tuberculin Test: <span class="feature-no">Negative</span> <span class="text-xs text-slate-500">(false negative due to HIV)</span></li>
+                    <li>Culture: <span class="feature-yes">Positive</span> for M. tuberculosis after 3 weeks</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="text-center mt-6 text-sm text-slate-500">
+            <p>Study Dashboard - Visual Memorization Edition</p>
+        </div>
+    </div>
+    
+    <!-- Initialize Lucide Icons -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
